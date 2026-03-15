@@ -3,147 +3,308 @@
 
 <head>
     <meta charset="UTF-8">
-    <title>SignalClassifier 2226</title>
+    <title>Signal Hub 2226</title>
     <style>
-        body {
-            font-family: 'Segoe UI', sans-serif;
-            background: #0b0e14;
-            color: #e0e0e0;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            min-height: 100vh;
-            margin: 0;
+        :root {
+            --bg: #0f172a;
+            --card: #1e293b;
+            --primary: #38bdf8;
+            --accent: #22d3ee;
+            --text: #f1f5f9;
+            --nav-bg: #1e293b;
         }
 
-        .card {
-            background: #1a1f26;
-            padding: 30px;
-            border-radius: 15px;
-            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
-            width: 350px;
-            text-align: center;
+        /* Светлая тема */
+        body.light-theme {
+            --bg: #f1f5f9;
+            --card: #ffffff;
+            --text: #1e293b;
+            --nav-bg: #e2e8f0;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            padding-top: 80px;
+            display: flex;
+            justify-content: center;
+            min-height: 100vh;
+            transition: background 0.3s;
+        }
+
+        /* Навигация */
+        .navbar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 60px;
+            background: var(--nav-bg);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 20px;
+            border-bottom: 1px solid #334155;
+            z-index: 1000;
+        }
+
+        .nav-link {
+            color: #94a3b8;
+            text-decoration: none;
+            font-weight: 500;
+            cursor: pointer;
+            padding: 8px 16px;
+            border-radius: 6px;
+            transition: 0.3s;
+        }
+
+        .nav-link:hover,
+        .nav-link.active {
+            color: var(--primary);
+            background: rgba(56, 189, 248, 0.1);
+        }
+
+        /* Контейнер */
+        .container {
+            background: var(--card);
+            padding: 2rem;
+            border-radius: 1rem;
+            width: 100%;
+            max-width: 400px;
+            height: fit-content;
+            border: 1px solid #334155;
+            transition: background 0.3s;
         }
 
         .hidden {
-            display: none;
+            display: none !important;
         }
 
         input {
             width: 100%;
             padding: 12px;
-            margin: 10px 0;
+            margin-bottom: 10px;
+            background: #0f172a;
+            border: 1px solid #334155;
             border-radius: 6px;
-            border: 1px solid #333;
-            background: #2c333d;
             color: white;
             box-sizing: border-box;
+        }
+
+        body.light-theme input {
+            background: #fff;
+            color: #000;
+            border-color: #ccc;
         }
 
         button {
             width: 100%;
             padding: 12px;
-            margin: 10px 0;
-            border-radius: 6px;
+            background: var(--primary);
             border: none;
-            background: #3498db;
-            color: white;
+            border-radius: 6px;
+            color: #000;
             font-weight: bold;
             cursor: pointer;
-            transition: 0.3s;
         }
 
-        button:hover {
-            background: #2980b9;
+        /* Настройки (Переключатели) */
+        .setting-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 0;
+            border-bottom: 1px solid #334155;
         }
 
-        .link {
-            color: #3498db;
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 44px;
+            height: 22px;
+        }
+
+        .switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .slider {
+            position: absolute;
             cursor: pointer;
-            text-decoration: underline;
-            font-size: 0.9em;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #475569;
+            transition: .4s;
+            border-radius: 22px;
+        }
+
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 16px;
+            width: 16px;
+            left: 3px;
+            bottom: 3px;
+            background-color: white;
+            transition: .4s;
+            border-radius: 50%;
+        }
+
+        input:checked+.slider {
+            background-color: var(--primary);
+        }
+
+        input:checked+.slider:before {
+            transform: translateX(22px);
+        }
+
+        .info-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 0;
+            border-bottom: 1px solid #475569;
         }
 
         .error {
-            color: #e74c3c;
-            font-size: 0.85em;
-            min-height: 1.2em;
-        }
-
-        .user-name {
-            color: #f1c40f;
-            font-weight: bold;
+            color: #fb7185;
+            text-align: center;
+            margin-bottom: 10px;
         }
     </style>
 </head>
 
-<body>
+<body id="body-main">
 
-    <!-- ЭКРАН 1: ВХОД -->
-    <div id="screen-login" class="card">
-        <h2>Вход</h2>
-        <input type="text" id="l-user" placeholder="Логин">
-        <input type="password" id="l-pass" placeholder="Пароль">
-        <div id="l-error" class="error"></div>
-        <button onclick="auth('login')">Войти</button>
-        <p>Нет аккаунта? <span class="link" onclick="showScreen('screen-reg')">Регистрация</span></p>
-    </div>
+    <nav id="main-nav" class="navbar hidden">
+        <a class="nav-link active" onclick="switchView('view-profile', this)">Профиль</a>
+        <a class="nav-link" onclick="switchView('view-signals', this)">Сигналы</a>
+        <a class="nav-link" onclick="switchView('view-settings', this)">Настройки</a>
+        <a class="nav-link" onclick="logout()" style="color: #fb7185;">Выход</a>
+    </nav>
 
-    <!-- ЭКРАН 2: РЕГИСТРАЦИЯ -->
-    <div id="screen-reg" class="card hidden">
-        <h2>Регистрация</h2>
-        <input type="text" id="r-user" placeholder="Придумайте логин">
-        <input type="password" id="r-pass" placeholder="Придумайте пароль">
-        <div id="r-error" class="error"></div>
-        <button onclick="auth('register')" style="background: #2ecc71;">Создать аккаунт</button>
-        <p>Уже есть аккаунт? <span class="link" onclick="showScreen('screen-login')">Войти</span></p>
-    </div>
+    <div class="container">
+        <!-- ВХОД -->
+        <div id="view-login" class="screen">
+            <h2>Вход</h2>
+            <input type="text" id="l-user" placeholder="Логин">
+            <input type="password" id="l-pass" placeholder="Пароль">
+            <div id="l-error" class="error"></div>
+            <button onclick="handleAuth('login')">Войти</button>
+            <p style="text-align:center">Нет аккаунта? <span style="color:var(--primary); cursor:pointer"
+                    onclick="switchView('view-reg')">Регистрация</span></p>
+        </div>
 
-    <!-- ЭКРАН 3: ГЛАВНАЯ СТРАНИЦА ПОЛЬЗОВАТЕЛЯ -->
-    <div id="screen-main" class="card hidden">
-        <h2>Главная</h2>
-        <p>Привет, <span id="user-display" class="user-name"></span>!</p>
-        <hr style="border: 0.5px solid #333; margin: 20px 0;">
-        <button onclick="alert('Запуск сканера...')">📡 Запустить сканер</button>
-        <button onclick="logout()" style="background: #555;">Выйти</button>
+        <!-- РЕГИСТРАЦИЯ -->
+        <div id="view-reg" class="screen hidden">
+            <h2>Регистрация</h2>
+            <input type="text" id="r-user" placeholder="Логин">
+            <input type="password" id="r-pass" placeholder="Пароль">
+            <div id="r-error" class="error"></div>
+            <button onclick="handleAuth('register')">Создать аккаунт</button>
+            <p style="text-align:center" onclick="switchView('view-login')"><span
+                    style="color:var(--primary); cursor:pointer">Назад</span></p>
+        </div>
+
+        <!-- ПРОФИЛЬ -->
+        <div id="view-profile" class="screen hidden">
+            <h2>Мой Профиль</h2>
+            <div class="info-row"><span>Логин:</span> <span id="p-username">-</span></div>
+            <div class="info-row"><span>Статус:</span> <span id="p-role">-</span></div>
+            <div class="info-row" style="border:none"><span>Регистрация:</span> <span id="p-date">-</span></div>
+        </div>
+
+        <!-- СИГНАЛЫ -->
+        <div id="view-signals" class="screen hidden">
+            <h2>Сигналы</h2>
+            <p>Список пуст. Начните сканирование.</p>
+            <button onclick="alert('Поиск сигналов...')">Сканировать</button>
+        </div>
+
+        <!-- НАСТРОЙКИ -->
+        <div id="view-settings" class="screen hidden">
+            <h2>Настройки</h2>
+            <div class="setting-item">
+                <span>Темная тема</span>
+                <label class="switch">
+                    <input type="checkbox" id="theme-toggle" checked onchange="toggleTheme()">
+                    <span class="slider"></span>
+                </label>
+            </div>
+            <div class="setting-item">
+                <span>Уведомления</span>
+                <label class="switch">
+                    <input type="checkbox" id="notify-toggle" onchange="toggleNotify()">
+                    <span class="slider"></span>
+                </label>
+            </div>
+            <p id="status-msg" style="text-align:center; color:var(--primary); font-size:0.8rem;"></p>
+        </div>
     </div>
 
     <script>
-        function showScreen(id) {
-            document.querySelectorAll('.card').forEach(c => c.classList.add('hidden'));
+        function switchView(id, el = null) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.add('hidden'));
             document.getElementById(id).classList.remove('hidden');
-        }
-
-        async function auth(type) {
-            const prefix = type === 'login' ? 'l' : 'r';
-            const user = document.getElementById(prefix + '-user').value;
-            const pass = document.getElementById(prefix + '-pass').value;
-            const errorDiv = document.getElementById(prefix + '-error');
-
-            const response = await fetch('/' + type, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ username: user, password: pass })
-            });
-
-            const data = await response.json();
-
-            if (data.success) {
-                if (type === 'register') {
-                    alert("Успешно! Теперь войдите.");
-                    showScreen('screen-login');
-                } else {
-                    document.getElementById('user-display').innerText = user;
-                    showScreen('screen-main');
-                }
-            } else {
-                errorDiv.innerText = data.message;
+            if (el) {
+                document.querySelectorAll('.nav-link').forEach(l => l.classList.remove('active'));
+                el.classList.add('active');
             }
         }
 
-        function logout() {
-            fetch('/logout').then(() => location.reload());
+        async function handleAuth(type) {
+            const prefix = type === 'login' ? 'l' : 'r';
+            const username = document.getElementById(prefix + '-user').value;
+            const password = document.getElementById(prefix + '-pass').value;
+
+            const res = await fetch('/' + type, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ username, password })
+            });
+            const data = await res.json();
+
+            if (data.success) {
+                if (type === 'register') { alert("Успешно!"); switchView('view-login'); }
+                else {
+                    document.getElementById('p-username').innerText = data.username;
+                    document.getElementById('p-role').innerText = data.role;
+                    document.getElementById('p-date').innerText = data.reg_date;
+                    document.getElementById('main-nav').classList.remove('hidden');
+                    switchView('view-profile');
+                }
+            } else { document.getElementById(prefix + '-error').innerText = data.message; }
         }
+
+        function toggleTheme() {
+            const isDark = document.getElementById('theme-toggle').checked;
+            document.body.classList.toggle('light-theme', !isDark);
+            localStorage.setItem('theme', isDark ? 'dark' : 'light');
+        }
+
+        function toggleNotify() {
+            const isNotify = document.getElementById('notify-toggle').checked;
+            localStorage.setItem('notify', isNotify);
+            document.getElementById('status-msg').innerText = isNotify ? "Включено" : "Отключено";
+            setTimeout(() => document.getElementById('status-msg').innerText = "", 2000);
+        }
+
+        window.onload = () => {
+            if (localStorage.getItem('theme') === 'light') {
+                document.getElementById('theme-toggle').checked = false;
+                document.body.classList.add('light-theme');
+            }
+            if (localStorage.getItem('notify') === 'true') {
+                document.getElementById('notify-toggle').checked = true;
+            }
+        };
+
+        function logout() { fetch('/logout').then(() => location.reload()); }
     </script>
 </body>
 
