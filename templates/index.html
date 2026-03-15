@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="ru">
+
+<head>
+    <meta charset="UTF-8">
+    <title>SignalClassifier 2226</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background: #0b0e14;
+            color: #e0e0e0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+        }
+
+        .card {
+            background: #1a1f26;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            width: 350px;
+            text-align: center;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        input {
+            width: 100%;
+            padding: 12px;
+            margin: 10px 0;
+            border-radius: 6px;
+            border: 1px solid #333;
+            background: #2c333d;
+            color: white;
+            box-sizing: border-box;
+        }
+
+        button {
+            width: 100%;
+            padding: 12px;
+            margin: 10px 0;
+            border-radius: 6px;
+            border: none;
+            background: #3498db;
+            color: white;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+
+        button:hover {
+            background: #2980b9;
+        }
+
+        .link {
+            color: #3498db;
+            cursor: pointer;
+            text-decoration: underline;
+            font-size: 0.9em;
+        }
+
+        .error {
+            color: #e74c3c;
+            font-size: 0.85em;
+            min-height: 1.2em;
+        }
+
+        .user-name {
+            color: #f1c40f;
+            font-weight: bold;
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- ЭКРАН 1: ВХОД -->
+    <div id="screen-login" class="card">
+        <h2>Вход</h2>
+        <input type="text" id="l-user" placeholder="Логин">
+        <input type="password" id="l-pass" placeholder="Пароль">
+        <div id="l-error" class="error"></div>
+        <button onclick="auth('login')">Войти</button>
+        <p>Нет аккаунта? <span class="link" onclick="showScreen('screen-reg')">Регистрация</span></p>
+    </div>
+
+    <!-- ЭКРАН 2: РЕГИСТРАЦИЯ -->
+    <div id="screen-reg" class="card hidden">
+        <h2>Регистрация</h2>
+        <input type="text" id="r-user" placeholder="Придумайте логин">
+        <input type="password" id="r-pass" placeholder="Придумайте пароль">
+        <div id="r-error" class="error"></div>
+        <button onclick="auth('register')" style="background: #2ecc71;">Создать аккаунт</button>
+        <p>Уже есть аккаунт? <span class="link" onclick="showScreen('screen-login')">Войти</span></p>
+    </div>
+
+    <!-- ЭКРАН 3: ГЛАВНАЯ СТРАНИЦА ПОЛЬЗОВАТЕЛЯ -->
+    <div id="screen-main" class="card hidden">
+        <h2>Главная</h2>
+        <p>Привет, <span id="user-display" class="user-name"></span>!</p>
+        <hr style="border: 0.5px solid #333; margin: 20px 0;">
+        <button onclick="alert('Запуск сканера...')">📡 Запустить сканер</button>
+        <button onclick="logout()" style="background: #555;">Выйти</button>
+    </div>
+
+    <script>
+        function showScreen(id) {
+            document.querySelectorAll('.card').forEach(c => c.classList.add('hidden'));
+            document.getElementById(id).classList.remove('hidden');
+        }
+
+        async function auth(type) {
+            const prefix = type === 'login' ? 'l' : 'r';
+            const user = document.getElementById(prefix + '-user').value;
+            const pass = document.getElementById(prefix + '-pass').value;
+            const errorDiv = document.getElementById(prefix + '-error');
+
+            const response = await fetch('/' + type, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ username: user, password: pass })
+            });
+
+            const data = await response.json();
+
+            if (data.success) {
+                if (type === 'register') {
+                    alert("Успешно! Теперь войдите.");
+                    showScreen('screen-login');
+                } else {
+                    document.getElementById('user-display').innerText = user;
+                    showScreen('screen-main');
+                }
+            } else {
+                errorDiv.innerText = data.message;
+            }
+        }
+
+        function logout() {
+            fetch('/logout').then(() => location.reload());
+        }
+    </script>
+</body>
+
+</html>

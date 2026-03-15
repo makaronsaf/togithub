@@ -1,37 +1,81 @@
-from flask import Flask, render_template, request, jsonify
-from flask_sqlalchemy import SQLAlchemy
+from flask import Flask, render_template, request, jsonify, session
+import sqlite3
 import os
 
 app = Flask(__name__)
-app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///mydb.db'
-db = SQLAlchemy(app)
+app.secret_key = 'sql_secret_key_777'
+DB_NAME = 'database.db'
 
-# Модель
-class Entry(db.Model):
-    id = db.Column(db.Integer, primary_key=True)
-    username = db.Column(db.String(200), nullable=False)
-    passwd = db.Column(db.String(200), nullable=False)
-    isadmin = db.Column(db.Integer, default=0)  # 0 или 1
+# --- ЛОГИКА SQL ---
 
-with app.app_context():
-    db.create_all()
+def init_db():
+    """Создает таблицу пользователей, если её еще нет."""
+    conn = sqlite3.connect(DB_NAME)
+    cursor = conn.cursor()
+    cursor.execute('''
+        CREATE TABLE IF NOT EXISTS users (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            username TEXT UNIQUE NOT NULL,
+            password TEXT NOT NULL,
+            role TEXT DEFAULT 'user'
+        )
+    ''')
+    conn.commit()
+    conn.close()
+
+def query_db(query, args=(), one=False):
+    """Удобная функция для запросов к БД."""
+    conn = sqlite3.connect(DB_NAME)
+    conn.row_factory = sqlite3.Row  # Чтобы обращаться к полям по именам
+    cursor = conn.cursor()
+    cursor.execute(query, args)
+    rv = cursor.fetchall()
+    conn.commit()
+    conn.close()
+    return (rv[0] if rv else None) if one else rv
+
+# Инициализируем БД при запуске
+init_db()
+
+# --- МАРШРУТЫ ---
 
 @app.route('/')
 def index():
     return render_template('index.html')
 
-# Роут для сохранения данных
-@app.route('/save', methods=['POST'])
-def reg():
-    data = request.get_json()
-    user_text = data.get('user', '')
-    click_value = 1 if data.get('click') else 0
+@app.route('/register', methods=['POST'])
+def register():
+    data = request.json
+    username = data.get('username')
+    password = data.get('password')
 
-    entry = Entry(user=user_text, passwd=passwd_text)
-    db.session.add(entry)
-    db.session.commit()
+    try:
+        # SQL-запрос на вставку нового пользователя
+        query_db('INSERT INTO users (username, password) VALUES (?, ?)', 
+                 (username, password))
+        return jsonify({"success": True})
+    except sqlite3.IntegrityError:
+        # Сработает, если username уже существует (т.к. он UNIQUE)
+        return jsonify({"success": False, "message": "Логин уже занят"}), 400
 
-    return jsonify({'status': 'ok', 'id': entry.id})
+@app.route('/login', methods=['POST'])
+def login():
+    data = request.json
+    # SQL-запрос на поиск пользователя
+    user = query_db('SELECT * FROM users WHERE username = ? AND password = ?', 
+                    (data['username'], data['password']), one=True)
+    
+    if user:
+        session['user'] = user['username']
+        session['role'] = user['role']
+        return jsonify({"success": True, "role": user['role']})
+    
+    return jsonify({"success": False, "message": "Неверный логин или пароль"}), 401
+
+@app.route('/logout')
+def logout():
+    session.clear()
+    return jsonify({"success": True})
 
 if __name__ == '__main__':
     app.run(debug=True)
