@@ -9,7 +9,8 @@ db = SQLAlchemy(app)
 # Модель
 class Entry(db.Model):
     id = db.Column(db.Integer, primary_key=True)
-    user = db.Column(db.String(200), nullable=False)
+    username = db.Column(db.String(200), nullable=False)
+    passwd = db.Column(db.String(200), nullable=False)
     isadmin = db.Column(db.Integer, default=0)  # 0 или 1
 
 with app.app_context():
@@ -21,12 +22,12 @@ def index():
 
 # Роут для сохранения данных
 @app.route('/save', methods=['POST'])
-def login():
+def reg():
     data = request.get_json()
     user_text = data.get('user', '')
     click_value = 1 if data.get('click') else 0
 
-    entry = Entry(user=user_text, click=click_value)
+    entry = Entry(user=user_text, passwd=passwd_text)
     db.session.add(entry)
     db.session.commit()
 
